@@ -15,57 +15,6 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/sass/category-listing/category-listing.css') }}" />
-    <style>
-        .category-detail-content {
-            padding: 48px 0;
-        }
-
-        .category-detail-content .richtext {
-            line-height: 1.8;
-            font-size: 16px;
-        }
-
-        .category-detail-content .richtext p {
-            margin: 0 0 16px;
-        }
-
-        .category-detail-content .richtext h2,
-        .category-detail-content .richtext h3,
-        .category-detail-content .richtext h4 {
-            margin: 26px 0 10px;
-        }
-
-        .category-detail-content .richtext ul {
-            list-style: disc;
-            padding-left: 22px;
-            margin: 0 0 16px;
-        }
-
-        .category-detail-content .richtext ol {
-            list-style: decimal;
-            padding-left: 22px;
-            margin: 0 0 16px;
-        }
-
-        .category-detail-content .richtext img {
-            max-width: 100%;
-            height: auto;
-            border-radius: 8px;
-        }
-
-        .category-detail-content .richtext table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 16px;
-        }
-
-        .category-detail-content .richtext th,
-        .category-detail-content .richtext td {
-            border: 1px solid #e3e5e8;
-            padding: 8px 12px;
-            text-align: left;
-        }
-    </style>
 @endpush
 @section('content')
 
@@ -76,15 +25,12 @@
             <div class="bg">
                 <div class="swiper listSlider">
                     <div class="swiper-wrapper">
-                        <div class="swiper-slide">
-                            <img loading="lazy" src="{{ asset('assets/images/listing/banner1.jpg')}}"
-                                alt="{{ $category->name }}" />
-                        </div>
-
-                        <div class="swiper-slide">
-                            <img loading="lazy" src="{{ asset('assets/images/listing/banner2.jpg')}}"
-                                alt="{{ $category->name }}" />
-                        </div>
+                        @foreach(array_filter([$category->banner_image_one, $category->banner_image_two]) ?: [null] as $banner)
+                            <div class="swiper-slide">
+                                <img src="{{ $banner ? asset('storage/' . $banner) : asset('assets/images/listing/banner1.jpg') }}"
+                                    alt="{{ $category->name }}">
+                            </div>
+                        @endforeach
                     </div>
                 </div>
 
@@ -121,11 +67,14 @@
                                 <p>{{ $category->short_description }}</p>
                             @endif
 
-                            <div class="price-row">
-                                <span>Starting at</span>
-                                <del class="old-price">INR 1,87,638</del>
-                                <h3>INR 93,819</h3>
-                            </div>
+                            @if($category->hero_price)
+                                <div class="price-row">
+                                    <span>Starting at</span>
+                                    @if($category->hero_old_price)<del
+                                    class="old-price">{{ $category->hero_old_price }}</del>@endif
+                                    <h3>{{ $category->hero_price }}</h3>
+                                </div>
+                            @endif
 
                             <a href="javascript:void(0)" class="btn btn-primary">
                                 Connect With An Expert
@@ -172,6 +121,8 @@
                 </div>
             </div>
         </section>
+
+        @include('front-pages.partials.category-why-choose')
 
         <!-- TOUR PACKAGES SECTION -->
         @include('front-pages.partials.package-slider', ['tourPackages' => $tourPackages, 'title' => $category->name, 'ref' => ['cat' => $category->slug]])
@@ -619,6 +570,8 @@
             </section>
         @endif
 
+        @include('front-pages.partials.category-blogs')
+
         <!-- FAQ SECTION -->
         <section class="listing-secI">
             <div class="container">
@@ -736,15 +689,14 @@
 
         <!-- DETAIL CONTENT SECTION -->
         @if(filled($category->detail_content))
-            @php $detailIsHtml = $category->detail_content !== strip_tags($category->detail_content); @endphp
-            <section class="listing-secJ category-detail-content">
+            <section class="more-about">
                 <div class="container">
                     <div class="heading">
                         <h3>About <span>{{ $category->name }}</span></h3>
                     </div>
 
-                    <div class="richtext">
-                        @if($detailIsHtml)
+                    <div class="rte-content">
+                        @if($category->detail_content !== strip_tags($category->detail_content))
                             {!! $category->detail_content !!}
                         @else
                             {!! nl2br(e($category->detail_content)) !!}
@@ -822,7 +774,7 @@
             </section>
         @endif
 
-        @include('front-pages.partials.seo-links', ['seoType' => 'category',    'seoId' => $category->id])
+        @include('front-pages.partials.seo-links', ['seoType' => 'category', 'seoId' => $category->id])
 
     </main>
 
@@ -879,8 +831,8 @@
     @endphp
 
     <script type="application/ld+json">
-                                {!! json_encode($categorySchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-                            </script>
+                                                {!! json_encode($categorySchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+                                            </script>
 
     @if($category->promo_end_at)
         <script>

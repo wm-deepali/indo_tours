@@ -132,11 +132,6 @@
             saveBtn.disabled = true;
             saveBtn.textContent = 'Saving…';
 
-            // CKEditor keeps its own copy of the text; push it back into the <textarea> before FormData reads it
-            if (window.CKEDITOR) {
-                Object.values(CKEDITOR.instances).forEach(inst => inst.updateElement());
-            }
-
             try {
                 const res = await fetch(form.action, {
                     method: 'POST', // @method('PUT') is already inside the FormData

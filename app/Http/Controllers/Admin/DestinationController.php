@@ -49,7 +49,7 @@ class DestinationController extends Controller
             ?: Str::limit($body ?: "Explore {$name}: best time to visit, places to see, itinerary, budget and tour packages.", 160, '');
         $v['og_title'] = ($v['og_title'] ?? null) ?: $v['meta_title'];
         $v['og_description'] = ($v['og_description'] ?? null) ?: $v['meta_description'];
-        $v['canonical_url'] = ($v['canonical_url'] ?? null) ?: url('/destinations/' . $slug);
+        $v['canonical_url'] = ($v['canonical_url'] ?? null) ?: url('/destination/' . $slug);
 
         return $v;
     }

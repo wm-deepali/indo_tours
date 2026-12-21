@@ -24,6 +24,21 @@
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/sass/listing-detail/detail.css') }}" />
+  <style>
+    /* Headings from the rich editor */
+    #overview h1, #overview h2 { font-size: 20px; line-height: 1.4; margin: 20px 0 8px; }
+    #overview h3 { font-size: 18px; line-height: 1.4; margin: 18px 0 8px; }
+    #overview h4, #overview h5 { font-size: 16px; line-height: 1.4; margin: 16px 0 6px; }
+
+    /* Lists from the rich editor */
+    #overview ul { list-style: disc; padding-left: 20px; }
+    #overview ol { list-style: decimal; padding-left: 20px; }
+
+    /* Nearby / location points */
+    #map .check-list li { display: flex; align-items: center; gap: 8px; }
+    #map .check-icon { display: inline-flex; flex: 0 0 18px; }
+    #map .check-icon svg { width: 18px; height: 18px; }
+  </style>
 @endpush
 
 @section('content')

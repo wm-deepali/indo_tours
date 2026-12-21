@@ -11,6 +11,7 @@ use App\Models\Destination;
 use App\Models\TourPackage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Mews\Purifier\Facades\Purifier;
 
 class BlogController extends Controller
 {
@@ -18,14 +19,21 @@ class BlogController extends Controller
     {
         $title = $d['title'];
         $site = config('app.name');
-        $body = trim(preg_replace('/\s+/', ' ', strip_tags(
-            ($d['short_description'] ?? null) ?: ($d['content'] ?? '')
-        )));
+        $raw = ($d['short_description'] ?? null) ?: ($d['content'] ?? '');
+        $raw = preg_replace('/<\/(p|h[2-4]|li|blockquote|td)>|<br\s*\/?>/i', '$0 ', $raw);
+        $body = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
         $d['h1'] = ($d['h1'] ?? null) ?: $title;
         $d['meta_title'] = ($d['meta_title'] ?? null) ?: Str::limit($title . ($site ? ' | ' . $site : ''), 60, '');
         $d['meta_description'] = ($d['meta_description'] ?? null) ?: Str::limit($body ?: "Read {$title} on our travel blog.", 160, '');
-        $d['canonical_url'] = ($d['canonical_url'] ?? null) ?: url('/blog/' . $d['slug'] . '/');
+        $canonical = $d['canonical_url'] ?? null;
+
+        // never allow an empty or admin URL as canonical
+        if (!$canonical || Str::contains($canonical, '/admin/')) {
+            $canonical = url('/blog/' . $d['slug']);
+        }
+
+        $d['canonical_url'] = $canonical;
         $d['og_title'] = ($d['og_title'] ?? null) ?: $d['meta_title'];
         $d['og_description'] = ($d['og_description'] ?? null) ?: $d['meta_description'];
 
@@ -49,6 +57,18 @@ class BlogController extends Controller
         $categories = BlogCategory::active()->ordered()->get();
 
         return view('admin.blog.index', compact('blogs', 'categories'));
+    }
+
+    public function show($id)
+    {
+        $blog = Blog::where('slug', $id)->orWhere('id', $id)->firstOrFail();
+
+        if ($blog->status !== 'published') {
+            return redirect()->route('admin.blog.edit', $blog->id)
+                ->with('error', 'Publish this blog to view it on the website.');
+        }
+
+        return redirect()->route('blog.detail', $blog->slug);
     }
 
     public function create()
@@ -176,6 +196,10 @@ class BlogController extends Controller
         ];
 
         $data = $request->validate($rules);
+
+        if (!empty($data['content'])) {
+            $data['content'] = Purifier::clean($data['content'], 'rich');
+        }
 
         $data['slug'] = $request->slug
             ? Str::slug($request->slug)

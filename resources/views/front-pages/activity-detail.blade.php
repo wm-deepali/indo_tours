@@ -685,14 +685,16 @@
             </section>
         @endif
 
+        @php
+            $sameCity = $activity->city_id && $relatedActivities->every(fn($a) => $a->city_id == $activity->city_id);
+            $relatedPlace = $sameCity ? $activity->city?->name : $activity->country?->name;
+        @endphp
         <!-- RELATED ACTIVITIES SECTION -->
         <section class="related-tour-package">
             <div class="container">
                 <div class="heading">
-                    <h3>{{ $activity->city->name ?? ($activity->country->name ?? '') }} <span>Activities</span></h3>
-                    <p>
-                        Discover {{ $activity->city->name ?? ($activity->country->name ?? 'more') }}'s most popular
-                        experiences and book unforgettable activities.
+                    <h3>{{ $relatedPlace }} <span>Activities</span></h3>
+                    <p>Discover {{ $relatedPlace ?: 'more' }}'s most popular experiences and book unforgettable activities.
                     </p>
                 </div>
 
@@ -703,7 +705,7 @@
                                 @foreach($relatedActivities as $related)
                                     <div class="swiper-slide">
                                         <div class="trip_card">
-                                            <a href="/{{ $related->city->slug ?? '' }}/activities/{{ $related->slug }}/"
+                                            <a href="{{ route('activities.show', $related->slug) }}"
                                                 class="img">
                                                 <img loading="lazy"
                                                     src="{{ $related->main_image ? asset('storage/' . $related->main_image) : asset('assets/images/blog/dubai.jpg') }}"
@@ -732,7 +734,7 @@
                                                 </div>
 
                                                 <h3>
-                                                    <a href="/{{ $related->city->slug ?? '' }}/activities/{{ $related->slug }}/">
+                                                    <a href="{{ route('activities.show', $related->slug) }}">
                                                         {{ $related->name }}
                                                     </a>
                                                 </h3>
@@ -962,8 +964,8 @@
     @endphp
 
     <script type="application/ld+json">
-                                    {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-                                </script>
+                                        {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+                                    </script>
 
     <script>
         $(function () {

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Mews\Purifier\Facades\Purifier;
 
 class HotelController extends Controller
 {
@@ -38,13 +39,15 @@ class HotelController extends Controller
     {
         $name = $d['name'];
         $site = config('app.name');
-        $body = trim(preg_replace('/\s+/', ' ', strip_tags($d['short_description'] ?? $d['description'] ?? '')));
+        $raw = ($d['short_description'] ?? null) ?: ($d['description'] ?? '');
+        $raw = preg_replace('/<\/(p|h[2-4]|li|blockquote|td)>|<br\s*\/?>/i', '$0 ', $raw);
+        $body = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
         $d['h1'] = ($d['h1'] ?? null) ?: $name;
         $d['meta_title'] = ($d['meta_title'] ?? null) ?: Str::limit($name . ($site ? ' | ' . $site : ''), 60, '');
         $d['meta_description'] = ($d['meta_description'] ?? null)
             ?: Str::limit($body ?: "Book {$name}. Check rooms, facilities, photos and best prices.", 160, '');
-        $d['canonical_url'] = ($d['canonical_url'] ?? null) ?: url('/hotel/' . $slug);
+        $d['canonical_url'] = ($d['canonical_url'] ?? null) ?: url('/hotels/' . $slug);
         $d['og_title'] = ($d['og_title'] ?? null) ?: $d['meta_title'];
         $d['og_description'] = ($d['og_description'] ?? null) ?: $d['meta_description'];
 
@@ -242,6 +245,10 @@ class HotelController extends Controller
                 }
                 $data[$field] = $request->file($field)->store('hotels/seo', 'public');
             }
+        }
+
+        if (!empty($data['description'])) {
+            $data['description'] = Purifier::clean($data['description'], 'rich');
         }
 
         return $data;

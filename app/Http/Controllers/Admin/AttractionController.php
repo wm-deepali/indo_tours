@@ -19,6 +19,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Mews\Purifier\Facades\Purifier;
 
 class AttractionController extends Controller
 {
@@ -321,8 +322,15 @@ class AttractionController extends Controller
     {
         $validated = $request->validate($this->rules(), [], $this->attributes());
 
+        foreach (['about_content', 'about_more_content'] as $field) {
+            if (!empty($validated[$field])) {
+                $validated[$field] = Purifier::clean($validated[$field], 'rich');
+            }
+        }
+
         return Arr::except($validated, self::CHILD_KEYS);
     }
+
 
     /** Derived columns; runs inside the transaction. */
     private function prepareData(Request $request, array $validated, ?Attraction $attraction = null): array
@@ -331,12 +339,12 @@ class AttractionController extends Controller
 
         $validated['offer_perks'] = array_values(array_filter($request->input('offer_perks', [])));
         $site = config('app.name');
-        $body = trim(preg_replace('/\s+/', ' ', strip_tags(
-            ($validated['short_description'] ?? null)
+        $raw = ($validated['short_description'] ?? null)
             ?: ($validated['description'] ?? null)
             ?: ($validated['about_content'] ?? null)
-            ?: ($validated['about_more_content'] ?? '')
-        )));
+            ?: ($validated['about_more_content'] ?? '');
+        $raw = preg_replace('/<\/(p|h[2-4]|li|blockquote|td)>|<br\s*\/?>/i', '$0 ', $raw);
+        $body = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $name = $validated['name'];
 
         $validated['h1'] = ($validated['h1'] ?? null) ?: $name;
@@ -551,7 +559,7 @@ class AttractionController extends Controller
     /** "How Many Days" plans — full replace strategy. */
     private function syncItineraries(Request $request, Attraction $attraction): void
     {
-        if (!$request->has('itinerary_titles')) {
+        if (!$request->input('itinerary_titles', [])) {
             return; // not submitted — leave existing data untouched
         }
 
@@ -588,7 +596,7 @@ class AttractionController extends Controller
     /** "Best Time to Visit" seasons — full replace strategy. */
     private function syncSeasons(Request $request, Attraction $attraction): void
     {
-        if (!$request->has('season_titles')) {
+        if (!$request->input('season_titles', [])) {
             return;
         }
 
@@ -618,7 +626,7 @@ class AttractionController extends Controller
     /** "How to Reach" transport options — full replace strategy. */
     private function syncTransports(Request $request, Attraction $attraction): void
     {
-        if (!$request->has('transport_names')) {
+        if (!$request->input('transport_names', [])) {
             return;
         }
 
@@ -647,7 +655,7 @@ class AttractionController extends Controller
     /** "Estimated Budget" tiers — full replace strategy. */
     private function syncBudgetTiers(Request $request, Attraction $attraction): void
     {
-        if (!$request->has('budget_tier_names')) {
+        if (!$request->input('budget_tier_names', [])) {
             return;
         }
 
@@ -678,7 +686,7 @@ class AttractionController extends Controller
     /** "What to Carry" groups — full replace strategy. */
     private function syncCarryGroups(Request $request, Attraction $attraction): void
     {
-        if (!$request->has('carry_titles')) {
+        if (!$request->input('carry_titles', [])) {
             return;
         }
 
@@ -705,7 +713,7 @@ class AttractionController extends Controller
     /** FAQs — full replace strategy. */
     private function syncFaqs(Request $request, Attraction $attraction): void
     {
-        if (!$request->has('faq_questions')) {
+        if (!$request->input('faq_questions', [])) {
             return;
         }
 

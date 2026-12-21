@@ -16,6 +16,10 @@
     .ck-editor.is-invalid .ck-editor__editable {
         border-color: #b22222 !important;
     }
+
+    .ck-editor__editable_inline {
+        min-height: 420px !important;
+    }
 </style>
 
 <div style="padding:24px;">
@@ -175,11 +179,8 @@
 </div>
 
 
-<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+@include('admin.partials._rich-editor', ['ids' => ['content']])
 <script>
-    if (window.CKEDITOR) {
-        CKEDITOR.replace('content');
-    }
     (function () {
         const SITE = @json(config('app.name'));
         const BASE = @json(url('/'));          // change to url('/page') if your pages live under a prefix
@@ -187,18 +188,15 @@
         const g = id => document.getElementById(id);
         const val = id => ((g(id) && g(id).value) || '').trim();
 
-        let editor = null;
-        if (window.CKEDITOR) editor = CKEDITOR.replace('content');
-
         const plain = html => {
-            const t = document.createElement('div');
-            t.innerHTML = html || '';
-            return (t.textContent || '').replace(/\s+/g, ' ').trim();
+            const spaced = (html || '').replace(/<\/(p|h[2-4]|li|blockquote|td)>|<br\s*\/?>/gi, '$& ');
+            const doc = new DOMParser().parseFromString(spaced, 'text/html');
+            return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
         };
         const clip = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…';
         const slugify = s => s.toLowerCase().trim()
             .replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
-        const content = () => plain(editor ? editor.getData() : val('content'));
+        const content = () => plain(val('content'));
 
         const rules = {
             slug: () => slugify(val('title')),
@@ -243,14 +241,8 @@
             });
         });
 
-        g('title').addEventListener('input', refresh);
-        if (editor) editor.on('change', refresh);
-        else g('content').addEventListener('input', refresh);
+        ['title', 'content'].forEach(id => g(id).addEventListener('input', refresh));
+        g('title').closest('form').addEventListener('submit', refresh, true);
 
-        // make sure CKEditor content is synced before submit
-        g('title').closest('form').addEventListener('submit', function () {
-            if (window.CKEDITOR) Object.keys(CKEDITOR.instances).forEach(k => CKEDITOR.instances[k].updateElement());
-            refresh();
-        }, true);
     })();
 </script>

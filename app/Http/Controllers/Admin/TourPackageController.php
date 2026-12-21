@@ -15,9 +15,10 @@ use Illuminate\Support\Str;
 use App\Models\SubCategory;
 use App\Models\TourPackage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Mews\Purifier\Facades\Purifier;
+use Illuminate\Support\Facades\Storage;
 
 class TourPackageController extends Controller
 {
@@ -152,7 +153,21 @@ class TourPackageController extends Controller
     {
         $validated = $request->validate($this->rules(), [], $this->attributes());
 
+        if (!empty($validated['overview_content'])) {
+            $validated['overview_content'] = Purifier::clean($validated['overview_content'], [
+                'HTML.Allowed' => 'p,br,strong,i,em,h2,h3,h4,ul,ol,li,blockquote,a[href|title]',
+            ]);
+        }
+
         return Arr::except($validated, self::CHILD_KEYS);
+    }
+
+    private function plainText(string $html): string
+    {
+        $html = preg_replace('/<\/(p|h[2-4]|li|blockquote)>|<br\s*\/?>/i', '$0 ', $html);
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace('/\s+/u', ' ', $text));
     }
 
     private function attributes(): array
@@ -250,7 +265,7 @@ class TourPackageController extends Controller
                 $validated['h1'] = $validated['h1'] ?: $validated['name'];
                 $validated['meta_title'] = $validated['meta_title'] ?: Str::limit($validated['name'] . ' | ' . config('app.name'), 60, '');
                 $validated['meta_description'] = $validated['meta_description']
-                    ?: Str::limit(strip_tags($validated['banner_intro'] ?? $validated['overview_content'] ?? ('Book ' . $validated['name'] . ' tour package online.')), 160);
+                    ?: Str::limit($this->plainText($validated['banner_intro'] ?? $validated['overview_content'] ?? ('Book ' . $validated['name'] . ' tour package online.')), 160);
                 $validated['og_title'] = $validated['og_title'] ?: $validated['meta_title'];
                 $validated['og_description'] = $validated['og_description'] ?: $validated['meta_description'];
                 $validated['canonical_url'] = $validated['canonical_url'] ?: url('/tour-package/' . $validated['slug']);
@@ -331,10 +346,10 @@ class TourPackageController extends Controller
                 $validated['h1'] = $validated['h1'] ?: $validated['name'];
                 $validated['meta_title'] = $validated['meta_title'] ?: Str::limit($validated['name'] . ' | ' . config('app.name'), 60, '');
                 $validated['meta_description'] = $validated['meta_description']
-                    ?: Str::limit(strip_tags($validated['banner_intro'] ?? $validated['overview_content'] ?? ('Book ' . $validated['name'] . ' tour package online.')), 160);
+                    ?: Str::limit($this->plainText($validated['banner_intro'] ?? $validated['overview_content'] ?? ('Book ' . $validated['name'] . ' tour package online.')), 160);
                 $validated['og_title'] = $validated['og_title'] ?: $validated['meta_title'];
                 $validated['og_description'] = $validated['og_description'] ?: $validated['meta_description'];
-                $validated['canonical_url'] = $validated['canonical_url'] ?: url('/tour-package/' . $validated['slug']);
+                $validated['canonical_url'] = $validated['canonical_url'] ?: url('/tour-package/' . $tourpackage->slug);
 
                 foreach (self::IMAGE_FIELDS as $field) {
                     if ($request->hasFile($field)) {

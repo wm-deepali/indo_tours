@@ -15,6 +15,34 @@
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/sass/attraction-detail/detail.css') }}" />
+  <style>
+    .detail-banner .info-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 415px;
+      gap: 40px;
+      align-items: start;
+    }
+
+    .detail-banner .info-row .info-left,
+    .detail-banner .info-row .info-right {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+    }
+
+    .detail-banner .info-row .info-left .title {
+      display: block;
+      width: 100%;
+      max-width: none;
+    }
+
+    @media (max-width: 991px) {
+      .detail-banner .info-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+    }
+  </style>
 @endpush
 
 @section('content')
@@ -787,9 +815,8 @@
                 {{ $attraction->promo_button_text ?: 'Plan My ' . $attraction->name . ' Trip' }}
               </a>
               <button class="btn btn-outline-white" type="button" data-model=".enquire-pop" data-enquiry-type="Attraction"
-                data-enquiry-id="{{ $attraction->id }}"
-                data-enquiry-for="{{ $attraction->name }} - {{ $experience->title }}"
-                data-enquiry-image="{{ $experience->image ? asset('storage/' . $experience->image) : '' }}">
+                data-enquiry-id="{{ $attraction->id }}" data-enquiry-for="{{ $attraction->name }}"
+                data-enquiry-image="{{ $attraction->image ? asset('storage/' . $attraction->image) : '' }}">
                 Enquire Now
               </button>
             </div>
@@ -1082,6 +1109,6 @@
   @endphp
 
   <script type="application/ld+json">
-                  {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-              </script>
+                      {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+                  </script>
 @endpush

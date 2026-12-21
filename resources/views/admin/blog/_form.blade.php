@@ -120,7 +120,7 @@
     <div class="section-card">
         <h3>Content</h3>
         <div class="form-field">
-            <textarea id="content" name="content" rows="10" class="form-control-styled ckeditor">{{ old('content', $blog->content) }}</textarea>
+            <textarea id="content" name="content" rows="10" class="form-control-styled">{{ old('content', $blog->content) }}</textarea>
         </div>
     </div>
 
@@ -315,79 +315,75 @@
 </div>
 
 @push('scripts')
+@include('admin.partials._rich-editor', ['ids' => ['content']])
 <script>
-(function () {
+document.addEventListener('DOMContentLoaded', function () {
     const SITE = @json(config('app.name'));
-    const BASE = @json(url('/blog'));   // change if your blog URL prefix differs
+    const BASE = @json(url('/blog'));
 
-    let editor = null;
-    if (typeof CKEDITOR !== 'undefined' && document.getElementById('content')) {
-        editor = CKEDITOR.replace('content');
-    }
-
-    const g   = id => document.getElementById(id);
+    const g = id => document.getElementById(id);
     const val = id => ((g(id) && g(id).value) || '').trim();
     const plain = html => {
-        const t = document.createElement('div');
-        t.innerHTML = html || '';
-        return (t.textContent || '').replace(/\s+/g, ' ').trim();
+        const spaced = (html || '').replace(/<\/(p|h[2-4]|li|blockquote|td)>|<br\s*\/?>/gi, '$& ');
+        const doc = new DOMParser().parseFromString(spaced, 'text/html');
+        return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
     };
     const clip = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…';
     const slugify = s => s.toLowerCase().trim()
         .replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
 
+    const fullTitle = () => val('title') && SITE ? val('title') + ' | ' + SITE : val('title');
+    const fullDesc = () => val('short_description') || plain(val('content'));
+
     const rules = {
         h1: () => val('title'),
-        meta_title: () => {
-            const t = val('title');
-            return t ? clip(SITE ? t + ' | ' + SITE : t, 60) : '';
-        },
-        meta_description: () => {
-            const t = val('title');
-            const body = val('short_description') || plain(editor ? editor.getData() : val('content'));
-            return clip(body || (t ? 'Read ' + t + ' on our travel blog.' : ''), 160);
-        },
+        meta_title: () => clip(fullTitle(), 60),
+        meta_description: () => clip(fullDesc(), 160),
         canonical_url: () => {
             const s = val('slug') || slugify(val('title'));
-            return s ? BASE.replace(/\/$/, '') + '/' + s + '/' : '';
+            return s ? BASE.replace(/\/$/, '') + '/' + s : '';
         },
         og_title: () => val('meta_title'),
         og_description: () => val('meta_description'),
     };
-    const order  = Object.keys(rules);
     const manual = {};
 
+    const norm = s => (s || '').replace(/…$/, '').replace(/\/$/, '').trim();
+
+    // was this saved value generated automatically?
+    function isAuto(id, current) {
+        if (!current || norm(current) === norm(rules[id]())) return true;
+        if (id === 'canonical_url') return current.includes('/admin/');
+        if (id === 'meta_title') return current.length >= 50 && fullTitle().startsWith(norm(current));
+        if (id === 'meta_description') {
+            return current === 'Read ' + val('title') + ' on our travel blog.'
+                || (current.length >= 140 && fullDesc().startsWith(norm(current)));
+        }
+        return false;
+    }
+
     function refresh() {
-        order.forEach(id => {
-            if (manual[id]) return;
-            const el = g(id);
-            if (el) el.value = rules[id]();
+        Object.keys(rules).forEach(id => {
+            if (g(id) && !manual[id]) g(id).value = rules[id]();
         });
     }
 
-    // Init: empty -> fill. Non-empty and different from auto -> user's own value, keep it.
-    order.forEach(id => {
-        const el = g(id);
-        if (!el) return;
-        const auto = rules[id]();
-        if (!el.value.trim()) { el.value = auto; manual[id] = false; }
-        else { manual[id] = el.value.trim() !== auto; }
-
-        el.addEventListener('input', () => {
-            manual[id] = el.value.trim() !== '';   // cleared -> back to auto
+    // check saved values first, before anything gets overwritten
+    Object.keys(rules).forEach(id => {
+        if (!g(id)) return;
+        manual[id] = !isAuto(id, val(id));
+        g(id).addEventListener('input', () => {
+            manual[id] = val(id) !== '';   // cleared = back to auto
             refresh();
         });
     });
 
-    ['title', 'slug', 'short_description'].forEach(id => {
+    ['title', 'slug', 'short_description', 'content'].forEach(id => {
         if (g(id)) g(id).addEventListener('input', refresh);
     });
-    if (editor) editor.on('change', refresh);
 
-    g('title').closest('form').addEventListener('submit', function () {
-        if (typeof CKEDITOR !== 'undefined') Object.keys(CKEDITOR.instances).forEach(k => CKEDITOR.instances[k].updateElement());
-        refresh();
-    }, true);
-})();
+    refresh();
+    g('title').closest('form').addEventListener('submit', refresh, true);
+});
 </script>
 @endpush

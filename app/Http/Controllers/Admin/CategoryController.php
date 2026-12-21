@@ -10,15 +10,20 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Mews\Purifier\Facades\Purifier;
 use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
+    use \App\Http\Controllers\Admin\Concerns\SavesCategoryLanding;
+
     private const IMAGE_FIELDS = [
         'image' => 'categories',
         'cta_image' => 'categories/cta',
         'og_image' => 'categories/og',
         'twitter_card_image' => 'categories/twitter',
+        'banner_image_one' => 'categories/banner',
+        'banner_image_two' => 'categories/banner',
     ];
 
     // Returned by validate() but they are child-table data, never Category columns
@@ -34,6 +39,12 @@ class CategoryController extends Controller
         'faq_questions',
         'faq_answers',
         'deleted_faqs',
+        'why_choose_items_title',
+        'why_choose_items_description',
+        'why_choose_items_icon',
+        'activity_ids',
+        'attraction_ids',
+        'blog_ids',
     ];
 
     private array $pendingDeletes = [];   // old files, removed only after a successful commit
@@ -99,9 +110,9 @@ class CategoryController extends Controller
     {
         $name = $v['name'];
         $site = config('app.name');
-        $body = trim(preg_replace('/\s+/', ' ', strip_tags(
-            ($v['short_description'] ?? null) ?: ($v['listing_intro'] ?? null) ?: ($v['detail_content'] ?? '')
-        )));
+        $raw = ($v['short_description'] ?? null) ?: ($v['listing_intro'] ?? null) ?: ($v['detail_content'] ?? '');
+        $raw = preg_replace('/<\/(p|h[2-4]|li|blockquote|td)>|<br\s*\/?>/i', '$0 ', $raw);
+        $body = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
         $v['h1'] = ($v['h1'] ?? null) ?: $name;
         $v['meta_title'] = ($v['meta_title'] ?? null) ?: Str::limit($name . ($site ? ' | ' . $site : ''), 60, '');
@@ -125,7 +136,7 @@ class CategoryController extends Controller
 
     public function create()
     {
-        return view('admin.category.create');
+        return view('admin.category.create', ['landingOptions' => $this->landingOptions()]);
     }
 
     public function store(Request $request)
@@ -161,8 +172,8 @@ class CategoryController extends Controller
 
     public function edit(Category $category)
     {
-        $category->load(['facts', 'ctaPerks', 'faqs']);
-        return view('admin.category.edit', compact('category'));
+        $category->load(['facts', 'ctaPerks', 'faqs', 'activities', 'attractions', 'blogs']);
+        return view('admin.category.edit', compact('category') + ['landingOptions' => $this->landingOptions($category)]);
     }
 
     public function update(Request $request, Category $category)
@@ -198,6 +209,9 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
+        foreach (array_column($category->why_choose_items ?? [], 'icon') as $icon) {
+            $this->queueDelete($icon);
+        }
         foreach (array_keys(self::IMAGE_FIELDS) as $field) {
             $this->queueDelete($category->{$field});
         }
@@ -212,6 +226,10 @@ class CategoryController extends Controller
     {
         $validated = $request->validate($this->rules(), [], $this->attributes());
 
+        if (!empty($validated['detail_content'])) {
+            $validated['detail_content'] = Purifier::clean($validated['detail_content'], 'rich');
+        }
+
         return Arr::except($validated, self::CHILD_KEYS);
     }
 
@@ -220,6 +238,7 @@ class CategoryController extends Controller
         $this->saveFacts($category, $request);
         $this->saveCtaPerks($category, $request);
         $this->saveFaqs($category, $request);
+        $this->saveLandingSections($category, $request);
     }
 
     private function attributes(): array
@@ -321,6 +340,7 @@ class CategoryController extends Controller
             'faq_answers.*' => 'nullable|string',
             'deleted_faqs' => 'nullable|string',
         ];
+        + $this->landingRules();
     }
 
     private function uniqueSlug(string $name, ?int $ignoreId = null): string

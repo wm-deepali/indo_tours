@@ -249,6 +249,18 @@
             width: auto;
             height: auto;
         }
+
+        
+        .current-img-preview {
+            width: 72px;
+            height: 72px;
+            border-radius: var(--radius-sm);
+            object-fit: cover;
+            border: 1px solid var(--border);
+            margin-bottom: 10px;
+            display: block;
+        }
+
     </style>
 
     <div class="app-content content container-fluid">
@@ -282,6 +294,9 @@
                         <button type="button" class="cat-tab" data-tab="cta">CTA Section</button>
                         <button type="button" class="cat-tab" data-tab="promo">Promo Banner</button>
                         <button type="button" class="cat-tab" data-tab="plansection">Plan Section</button>
+                        <button type="button" class="cat-tab" data-tab="hero">Hero</button>
+                        <button type="button" class="cat-tab" data-tab="whychoose">Why Choose Us</button>
+                        <button type="button" class="cat-tab" data-tab="related">Related Content</button>
                         <button type="button" class="cat-tab" data-tab="seo">SEO / Open Graph</button>
                     </div>
 
@@ -341,8 +356,7 @@
 
                         <div class="form-field">
                             <label for="detail_content">Detail Content</label>
-                            <textarea id="detail_content" name="detail_content" rows="8"
-                                class="ckeditor form-control-styled"
+                            <textarea id="detail_content" name="detail_content" rows="8" class="form-control-styled"
                                 placeholder="Full content shown on the category detail page">{{ old('detail_content') }}</textarea>
                             <div class="hint">Rich text — supports headings, lists, links and quotes</div>
                         </div>
@@ -706,6 +720,8 @@
 
                     </div>
 
+                    @include('admin.category._landing-fields')
+
                     <div class="form-actions">
                         <button type="submit" id="save-btn" class="btn-primary-dash">
                             <i class="fa fa-check"></i> Save Category
@@ -720,22 +736,14 @@
     </div>
 </div>
 
-<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+@include('admin.partials._rich-editor', ['ids' => ['detail_content']])
 <script>
-    if (window.CKEDITOR) {
-        CKEDITOR.replace('detail_content');
-    }
-
     document.querySelectorAll('#category-tabs .cat-tab').forEach(function (tabBtn) {
         tabBtn.addEventListener('click', function () {
             document.querySelectorAll('#category-tabs .cat-tab').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.cat-tab-panel').forEach(p => p.classList.remove('active'));
             this.classList.add('active');
             document.querySelector('.cat-tab-panel[data-panel="' + this.dataset.tab + '"]').classList.add('active');
-
-            if (this.dataset.tab === 'general' && window.CKEDITOR && CKEDITOR.instances.detail_content) {
-                CKEDITOR.instances.detail_content.resize('100%', 300);
-            }
         });
     });
 

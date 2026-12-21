@@ -799,7 +799,7 @@
                             <input type="text" id="h1" name="h1"
                                 class="form-control-styled @error('h1') is-invalid @enderror" value="{{ old('h1') }}"
                                 placeholder="Auto-filled from Attraction Name">
-                            <div class="hint">Auto-filled from Attraction Name. Edit to override</div>  
+                            <div class="hint">Auto-filled from Attraction Name. Edit to override</div>
                             @error('h1')
                             <div class="form-error">{{ $message }}</div>@enderror
                         </div>
@@ -808,14 +808,14 @@
                             <label for="meta_title">Meta Title</label>
                             <input type="text" id="meta_title" name="meta_title" class="form-control-styled"
                                 value="{{ old('meta_title') }}" placeholder="Enter meta title">
-                                <div class="hint">Auto-filled: Name | Site Name (ideal under 60 characters)</div>  
+                            <div class="hint">Auto-filled: Name | Site Name (ideal under 60 characters)</div>
                         </div>
 
                         <div class="form-field">
                             <label for="meta_description">Meta Description</label>
                             <textarea id="meta_description" name="meta_description" rows="4"
                                 class="form-control-styled">{{ old('meta_description') }}</textarea>
-                                <div class="hint">Auto-filled from Short Description (ideal under 160 characters)</div> 
+                            <div class="hint">Auto-filled from Short Description (ideal under 160 characters)</div>
                         </div>
 
                         <div class="form-field">
@@ -833,7 +833,7 @@
                             <textarea id="og_description" name="og_description" rows="3"
                                 class="form-control-styled @error('og_description') is-invalid @enderror"
                                 placeholder="Auto-filled from Meta Description">{{ old('og_description') }}</textarea>
-                            <div class="hint">Follows Meta Description. Edit to override</div>       
+                            <div class="hint">Follows Meta Description. Edit to override</div>
                             @error('og_description')
                             <div class="form-error">{{ $message }}</div>@enderror
                         </div>
@@ -859,7 +859,8 @@
                             <input type="text" id="canonical_url" name="canonical_url"
                                 class="form-control-styled @error('canonical_url') is-invalid @enderror"
                                 value="{{ old('canonical_url') }}" placeholder="Auto-generated from slug">
-                           <div class="hint">Auto-generated from slug. Edit only if the page lives at a different URL</div>
+                            <div class="hint">Auto-generated from slug. Edit only if the page lives at a different URL
+                            </div>
                             @error('canonical_url')
                             <div class="form-error">{{ $message }}</div>@enderror
                         </div>
@@ -889,13 +890,8 @@
     </div>
 </div>
 
-<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+@include('admin.partials._rich-editor', ['ids' => ['about_content', 'about_more_content']])
 <script>
-    if (window.CKEDITOR) {
-        CKEDITOR.replace('about_content');
-        CKEDITOR.replace('about_more_content');
-    }
-
     // ---- SEO auto-fill (no button) — same block for create + edit ----
     const SEO_AUTO_FIELDS = ['h1', 'meta_title', 'meta_description', 'og_title', 'og_description', 'canonical_url'];
 
@@ -918,7 +914,6 @@
     }
 
     function seoFieldValue(id) {
-        if (window.CKEDITOR && CKEDITOR.instances[id]) return CKEDITOR.instances[id].getData();
         const el = document.getElementById(id);
         return el ? el.value : '';
     }
@@ -978,22 +973,14 @@
         seoTimer = setTimeout(seoAutoFill, 300);
     }
 
-    ['name', 'short_description', 'description', 'meta_title', 'meta_description'].forEach(function (id) {
+    ['name', 'short_description', 'description', 'about_content', 'about_more_content', 'meta_title', 'meta_description'].forEach(function (id) {
         document.getElementById(id).addEventListener('input', seoAutoFillSoon);
-    });
-    ['about_content', 'about_more_content'].forEach(function (id) {
-        if (window.CKEDITOR && CKEDITOR.instances[id]) CKEDITOR.instances[id].on('change', seoAutoFillSoon);
     });
 
     seoAutoFill(); // once on load (fills any empty SEO fields on the edit page)
 
     // Final sync before the AJAX form reads its values
-    document.getElementById('attraction-form').addEventListener('submit', function () {
-        if (window.CKEDITOR) {
-            Object.keys(CKEDITOR.instances).forEach(k => CKEDITOR.instances[k].updateElement());
-        }
-        seoAutoFill();
-    }, true);
+    document.getElementById('attraction-form').addEventListener('submit', seoAutoFill, true);
 
     document.querySelectorAll('#attraction-tabs .cat-tab').forEach(function (tabBtn) {
         tabBtn.addEventListener('click', function () {
@@ -1001,11 +988,6 @@
             document.querySelectorAll('.cat-tab-panel').forEach(p => p.classList.remove('active'));
             this.classList.add('active');
             document.querySelector('.cat-tab-panel[data-panel="' + this.dataset.tab + '"]').classList.add('active');
-
-            // CKEditor doesn't render heights correctly inside a display:none panel until shown
-            if (this.dataset.tab === 'general' && window.CKEDITOR && CKEDITOR.instances.about_content) {
-                CKEDITOR.instances.about_content.resize('100%', 300);
-            }
         });
     });
 

@@ -295,6 +295,9 @@
                         <button type="button" class="cat-tab" data-tab="cta">CTA Section</button>
                         <button type="button" class="cat-tab" data-tab="promo">Promo Banner</button>
                         <button type="button" class="cat-tab" data-tab="plansection">Plan Section</button>
+                        <button type="button" class="cat-tab" data-tab="hero">Hero</button>
+                        <button type="button" class="cat-tab" data-tab="whychoose">Why Choose Us</button>
+                        <button type="button" class="cat-tab" data-tab="related">Related Content</button>
                         <button type="button" class="cat-tab" data-tab="seo">SEO / Open Graph</button>
                     </div>
 
@@ -353,7 +356,7 @@
                         <div class="form-field">
                             <label for="detail_content">Detail Content</label>
                             <textarea id="detail_content" name="detail_content" rows="8"
-                                class="ckeditor form-control-styled">{{ old('detail_content', $category->detail_content) }}</textarea>
+                                class="form-control-styled">{{ old('detail_content', $category->detail_content) }}</textarea>
                         </div>
 
                         <div class="form-field">
@@ -785,6 +788,8 @@
 
                     </div>
 
+                    @include('admin.category._landing-fields')
+
                     <div class="form-actions">
                         <button type="submit" id="save-btn" class="btn-primary-dash">
                             <i class="fa fa-check"></i> Update Category
@@ -799,22 +804,14 @@
     </div>
 </div>
 
-<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+@include('admin.partials._rich-editor', ['ids' => ['detail_content']])
 <script>
-    if (window.CKEDITOR) {
-        CKEDITOR.replace('detail_content');
-    }
-
     document.querySelectorAll('#category-tabs .cat-tab').forEach(function (tabBtn) {
         tabBtn.addEventListener('click', function () {
             document.querySelectorAll('#category-tabs .cat-tab').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.cat-tab-panel').forEach(p => p.classList.remove('active'));
             this.classList.add('active');
             document.querySelector('.cat-tab-panel[data-panel="' + this.dataset.tab + '"]').classList.add('active');
-
-            if (this.dataset.tab === 'general' && window.CKEDITOR && CKEDITOR.instances.detail_content) {
-                CKEDITOR.instances.detail_content.resize('100%', 300);
-            }
         });
     });
 

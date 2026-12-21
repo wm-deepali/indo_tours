@@ -15,6 +15,68 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('assets/sass/destination-detail/detail.css') }}" />
+    <style>
+        /* H1 full column width */
+        .detail-banner .info-row .info-left {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        .detail-banner .info-left .title {
+            width: 100%;
+            max-width: none;
+        }
+
+        /* Budget */
+        .budget .budget__price small {
+            display: inline;
+            font-size: inherit;
+            color: inherit;
+        }
+
+        .budget .budget__row {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .budget .budget__note {
+            display: block;
+            float: none;
+            clear: both;
+            max-width: 720px;
+            margin: 28px auto 0;
+            text-align: center;
+        }
+
+        @media (max-width: 575px) {
+            .budget .budget__row {
+                grid-template-columns: 120px 1fr;
+            }
+        }
+
+        /* Routes */
+        .routes .routes__tab {
+            border: 0;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .routes .routes__tab.is-active {
+            background: #f0eefa;
+        }
+
+        .routes .routes__panel {
+            display: none !important;
+        }
+
+        .routes .routes__panel.is-active {
+            display: block !important;
+        }
+    </style>
 @endpush
 
 @section('content')
@@ -528,27 +590,25 @@
                 </div>
 
                 <div class="routes__box">
-                    @foreach ($destination->routes as $index => $route)
-                        <input type="radio" name="route" id="route-{{ $route->days }}" class="routes__radio" @if($index === 0)
-                        checked @endif />
-                    @endforeach
-
                     <div class="routes__tabs">
                         @foreach ($destination->routes as $route)
-                            <label for="route-{{ $route->days }}" class="routes__tab">
+                            <button type="button" class="routes__tab {{ $loop->first ? 'is-active' : '' }}"
+                                data-route="{{ $loop->index }}">
                                 <span class="routes__tab-days">{{ $route->days }}</span>
                                 <span class="routes__tab-info">
                                     <strong>{{ $route->label }}</strong>
                                     <small>{{ $route->subtitle }}</small>
                                 </span>
-                            </label>
+                            </button>
                         @endforeach
                     </div>
 
                     <div class="routes__panels">
                         @foreach ($destination->routes as $route)
-                            <div class="routes__panel routes__panel-{{ $route->days }}">
-                                <span class="routes__panel-tag">{{ $route->days }} Days · {{ $route->label }}</span>
+                            <div class="routes__panel {{ $loop->first ? 'is-active' : '' }}"
+                                data-route-panel="{{ $loop->index }}">
+                                <span class="routes__panel-tag">{{ $route->days }} {{ $route->days == 1 ? 'Day' : 'Days' }} ·
+                                    {{ $route->label }}</span>
 
                                 @if (!empty($route->path))
                                     <div class="routes__path">
@@ -565,7 +625,9 @@
                         @endforeach
 
                         <div class="routes__action">
-                            <button type="button">Customize Route</button>
+                            <button type="button" data-model=".enquire-pop" data-enquiry-type="Destination"
+                                data-enquiry-id="{{ $destination->id }}"
+                                data-enquiry-for="{{ $destination->name }} - Custom Route">Customize Route</button>
                         </div>
                     </div>
                 </div>
@@ -674,8 +736,13 @@
                                 <span class="budget__badge">{{ $tier->badge_text }}</span>
                             @endif
                             <span class="budget__name">{{ $tier->name }}</span>
+                            @php
+                                $from = trim(str_replace('₹', '', (string) $tier->price_from));
+                                $to = trim(str_replace('₹', '', (string) $tier->price_to));
+                            @endphp
                             <span class="budget__price">
-                                ₹{{ $tier->price_from }}@if($tier->price_to)<small>–{{ $tier->price_to }}</small>@elseif($tier->price_suffix)<small>{{ $tier->price_suffix }}</small>@endif
+                                ₹{{ $from }}@if($to !== '')<small> –
+                                ₹{{ $to }}</small>@elseif($tier->price_suffix)<small>{{ $tier->price_suffix }}</small>@endif
                             </span>
                             <p>{{ $tier->description }}</p>
                         </div>
@@ -923,8 +990,8 @@
     @endphp
 
     <script type="application/ld+json">
-                                {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-                            </script>
+                                            {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+                                        </script>
 
     <script>
         document.addEventListener("DOMContentLoaded", () => {
@@ -936,6 +1003,16 @@
                     areas.forEach((item) => item.classList.remove("is-open"));
                     area.classList.add("is-open");
                 });
+            });
+        });
+    </script>
+    <script>
+        document.querySelectorAll('.routes__tab[data-route]').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                const box = tab.closest('.routes__box');
+                box.querySelectorAll('.routes__tab').forEach(t => t.classList.toggle('is-active', t === tab));
+                box.querySelectorAll('.routes__panel').forEach(p =>
+                    p.classList.toggle('is-active', p.dataset.routePanel === tab.dataset.route));
             });
         });
     </script>

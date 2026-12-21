@@ -839,7 +839,7 @@
 <script id="map-points-data"
     type="application/json">{!! json_encode(array_values((array) $mapPoints), JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
 
-<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+@include('admin.partials._rich-editor', ['ids' => ['description']])
 <script>
     (function () {
         function esc(v) {
@@ -848,12 +848,6 @@
         }
         function readJson(id) {
             try { return JSON.parse(document.getElementById(id).textContent) || []; } catch (e) { return []; }
-        }
-
-        // ---- Rich text ----
-        let aboutEditor = null;
-        if (window.CKEDITOR) {
-            aboutEditor = CKEDITOR.replace('description', { height: 300 });
         }
 
         // ---- Tabs ----
@@ -921,18 +915,40 @@
             });
         });
 
-        document.getElementById('gallery_input').addEventListener('change', function () {
-            const box = document.getElementById('gallery-preview');
-            box.innerHTML = '';
-            Array.from(this.files).forEach(function (file) {
+        const galleryInput = document.getElementById('gallery_input');
+        const galleryPreview = document.getElementById('gallery-preview');
+        let galleryBucket = new DataTransfer();
+
+        function renderGalleryPreview() {
+            galleryPreview.innerHTML = '';
+
+            Array.from(galleryBucket.files).forEach(function (file, index) {
                 const item = document.createElement('div');
                 item.className = 'thumb-item';
-                item.innerHTML = '<img alt="">';
+                item.innerHTML = '<img alt=""><button type="button" class="thumb-remove" title="Remove"><i class="fa fa-times"></i></button>';
                 item.querySelector('img').src = URL.createObjectURL(file);
-                box.appendChild(item);
-            });
-        });
 
+                item.querySelector('button').addEventListener('click', function () {
+                    const next = new DataTransfer();
+                    Array.from(galleryBucket.files).forEach((f, i) => { if (i !== index) next.items.add(f); });
+                    galleryBucket = next;
+                    galleryInput.files = galleryBucket.files;
+                    renderGalleryPreview();
+                });
+
+                galleryPreview.appendChild(item);
+            });
+        }
+
+        galleryInput.addEventListener('change', function () {
+            Array.from(this.files).forEach(function (file) {
+                const exists = Array.from(galleryBucket.files).some(f =>
+                    f.name === file.name && f.size === file.size && f.lastModified === file.lastModified);
+                if (!exists) galleryBucket.items.add(file);
+            });
+            this.files = galleryBucket.files;
+            renderGalleryPreview();
+        });
         // ---- Generic flat-list repeater (facilities / map points / room amenities) ----
         function addSimpleRow(container, inputName, placeholder, value) {
             const wrap = document.createElement('div');
@@ -1127,7 +1143,7 @@
             const branded = `${name} | ${brand}`;
             const metaTitle = branded.length <= 60 ? branded : seoTrim(name, 60);
 
-            const about = aboutEditor ? aboutEditor.getData() : seoVal('description');
+            const about = seoVal('description');
             const source = seoPlain(seoVal('short_description') || about)
                 || `Book ${name}${seoVal('location') ? ', ' + seoVal('location') : ''}. Check rooms, facilities, photos and best prices.`;
             const metaDesc = seoTrim(source, 160);
@@ -1156,18 +1172,12 @@
             seoTimer = setTimeout(seoAutoFill, 300);
         }
 
-        ['name', 'short_description', 'location', 'meta_title', 'meta_description'].forEach(function (id) {
+        ['name', 'short_description', 'location', 'meta_title', 'meta_description', 'description'].forEach(function (id) {
             document.getElementById(id).addEventListener('input', seoAutoFillSoon);
         });
-        if (aboutEditor) aboutEditor.on('change', seoAutoFillSoon);
 
         seoAutoFill(); // on load: fills any empty SEO field (also on old saved hotels)
 
-        document.getElementById('hotel-form').addEventListener('submit', function () {
-            if (window.CKEDITOR) {
-                Object.keys(CKEDITOR.instances).forEach(k => CKEDITOR.instances[k].updateElement());
-            }
-            seoAutoFill();
-        }, true);
+        document.getElementById('hotel-form').addEventListener('submit', seoAutoFill, true);
     })();
 </script>

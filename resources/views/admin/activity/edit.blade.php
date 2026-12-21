@@ -804,7 +804,7 @@
     </div>
 </div>
 
-<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+@include('admin.partials._rich-editor', ['ids' => ['more_about_content']])
 {{-- Existing data handed to JS for pre-population --}}
 <script id="existing-highlights-data" type="application/json">
     {!! json_encode(old('highlights', $activity->highlights ?? [])) !!}
@@ -850,12 +850,6 @@
 </script>
 <script>
 
-    // ---- More About rich text (CKEditor 4) ----
-    let moreAboutEditor = null;
-    if (window.CKEDITOR) {
-        moreAboutEditor = CKEDITOR.replace('more_about_content');
-    }
-
     // ---- SEO auto-fill (no button) ----
     const SEO_AUTO_FIELDS = ['h1', 'meta_title', 'meta_description', 'og_title', 'og_description', 'canonical_url'];
 
@@ -897,7 +891,7 @@
         const location = document.getElementById('location_label').value.trim();
         const bannerDesc = document.getElementById('banner_description').value.trim();
         const aboutText = seoText(document.getElementById('about_content').value);
-        const moreHtml = moreAboutEditor ? moreAboutEditor.getData() : document.getElementById('more_about_content').value;
+        const moreHtml = document.getElementById('more_about_content').value;
 
         const description = bannerDesc || aboutText || seoText(moreHtml)
             || `Book ${name}${location ? ' in ' + location : ''} online with instant confirmation.`;
@@ -930,21 +924,14 @@
         seoTimer = setTimeout(seoAutoFill, 300);
     }
 
-    ['name', 'location_label', 'banner_description', 'about_content'].forEach(function (id) {
+    ['name', 'location_label', 'banner_description', 'about_content', 'more_about_content'].forEach(function (id) {
         document.getElementById(id).addEventListener('input', seoAutoFillSoon);
     });
-    if (moreAboutEditor) moreAboutEditor.on('change', seoAutoFillSoon);
 
     seoAutoFill(); // once on load (fills empty fields on the edit page)
 
-    // Before the AJAX form reads its values: sync CKEditor -> textarea and run a final auto-fill
-    document.getElementById('activity-form').addEventListener('submit', function () {
-        if (window.CKEDITOR) {
-            Object.keys(CKEDITOR.instances).forEach(k => CKEDITOR.instances[k].updateElement());
-        }
-        seoAutoFill();
-    }, true);
-
+    document.getElementById('activity-form').addEventListener('submit', seoAutoFill, true);
+    
     function esc(v) {
         if (v === null || v === undefined) return '';
         return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

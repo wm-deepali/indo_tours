@@ -135,73 +135,34 @@ class FrontController extends Controller
             ->take(9)
             ->get();
 
+        // Admin selection wins; if nothing is selected, keep the automatic list
+        $picked = $category->activities()->where('activities.status', 'published')->get();
+        if ($picked->isNotEmpty())
+            $activities = $picked;
+
+        $picked = $category->attractions()->where('attractions.status', 'published')->get();
+        if ($picked->isNotEmpty())
+            $attractions = $picked;
+
+        $blogs = $category->blogs()->where('blogs.status', 'published')->get();
+
         return view('front-pages.category-detail', compact(
             'category',
             'tourPackages',
             'destinations',
             'attractions',
             'activities',
-            'reviews'
+            'reviews',
+            'blogs'
         ));
     }
 
     public function subcategoryDetail($slug)
     {
-        $subCategory = SubCategory::with([
-            'highlights',
-            'ctaPerks',
-            'faqs',
-            'category',
-        ])
-            ->where('slug', $slug)
-            ->firstOrFail();
+        $sub = SubCategory::with('category')->where('slug', $slug)->firstOrFail();
+        abort_unless($sub->category, 404);
 
-        $subCategoryId = $subCategory->id;
-
-        // Actual tour packages assigned to this sub category (via pivot)
-        $tourPackages = $this->publishedPackagesInSubCategories([$subCategoryId])
-            ->latest('tour_packages.id')
-            ->get();
-
-        // Distinct destinations covered by this sub-category's tour packages
-        $destinations = Destination::whereHas('tourPackages', function ($query) use ($subCategoryId) {
-            $query->where('status', 'published')
-                ->whereHas('subCategories', fn($q) => $q->where('sub_categories.id', $subCategoryId));
-        })->get();
-
-        // Distinct attractions covered by this sub-category's tour packages
-        $attractions = Attraction::whereHas('tourPackages', function ($query) use ($subCategoryId) {
-            $query->where('status', 'published')
-                ->whereHas('subCategories', fn($q) => $q->where('sub_categories.id', $subCategoryId));
-        })->get();
-
-        // Distinct activities covered by this sub-category's tour packages
-        $activities = Activity::whereHas('tourPackages', function ($query) use ($subCategoryId) {
-            $query->where('status', 'published')
-                ->whereHas('subCategories', fn($q) => $q->where('sub_categories.id', $subCategoryId));
-        })->get();
-
-        // Top reviews for tour packages under this sub-category
-        $reviews = Review::with('reviewable')
-            ->where('reviewable_type', TourPackage::class)
-            ->whereIn(
-                'reviewable_id',
-                $this->publishedPackagesInSubCategories([$subCategoryId])->select('tour_packages.id')
-            )
-            ->where('status', 'published')
-            ->orderByDesc('rating')
-            ->latest()
-            ->take(9)
-            ->get();
-
-        return view('front-pages.subcategory-detail', compact(
-            'subCategory',
-            'tourPackages',
-            'destinations',
-            'attractions',
-            'activities',
-            'reviews'
-        ));
+        return redirect()->route('category.show', $sub->category->slug, 301);
     }
 
     public function tourPackageDetail(Request $request, string $slug)
@@ -447,30 +408,23 @@ class FrontController extends Controller
 
     public function activitiesDetail($slug)
     {
-        $activity = Activity::with([
-            'country',
-            'city',
-            'packages',
-            'policies',
-            'faqs',
-            'reviews',
-            'attractions.city',
-        ])->where('slug', $slug)->firstOrFail();
+        $activity = Activity::with(['country', 'city', 'packages', 'policies', 'faqs', 'reviews', 'attractions.city'])
+            ->where('slug', $slug)
+            ->firstOrFail();
 
-        // Related activities: prefer same city, fall back to same country
-        $relatedQuery = Activity::where('id', '!=', $activity->id);
+        $base = fn() => Activity::with('city')
+            ->where('status', 'published')
+            ->where('id', '!=', $activity->id);
+
+        $relatedActivities = collect();
 
         if ($activity->city_id) {
-            $relatedQuery->where('city_id', $activity->city_id);
-        } elseif ($activity->country_id) {
-            $relatedQuery->where('country_id', $activity->country_id);
+            $relatedActivities = $base()->where('city_id', $activity->city_id)->latest()->take(8)->get();
         }
 
-        $relatedActivities = $relatedQuery->latest()->take(8)->get();
-
-        // If same-city search came up short, top it up from the same country
         if ($relatedActivities->count() < 4 && $activity->country_id) {
-            $more = Activity::where('country_id', $activity->country_id)
+            $more = $base()
+                ->where('country_id', $activity->country_id)
                 ->whereNotIn('id', $relatedActivities->pluck('id'))
                 ->latest()
                 ->take(8 - $relatedActivities->count())
@@ -733,7 +687,7 @@ class FrontController extends Controller
             'Activity' => Activity::class,
             'Attraction' => Attraction::class,
             'Destination' => Destination::class,
-            'Hotel' => Hotel::class, 
+            'Hotel' => Hotel::class,
         ];
 
         // In types ka model nahi hai, sirf label save hoga

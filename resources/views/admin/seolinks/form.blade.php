@@ -100,7 +100,7 @@
                         <button type="button" class="btn-secondary-dash" id="add-tab"><i class="fa fa-plus"></i> Add Tab</button>
                         <div class="hint" style="margin-top:10px">
                             One link per line in the format <code>Link text | URL</code> — e.g.
-                            <code>Trekking in Ladakh | /destinations/ladakh/trekking</code>. Duplicate URLs are removed automatically.
+                            <code>Trekking in Ladakh | /destination/ladakh/trekking</code>. Duplicate URLs are removed automatically.
                         </div>
                     </div>
 
@@ -137,7 +137,7 @@
             <div class="form-field">
                 <label>Links <span class="hint">(Link text | URL — one per line)</span></label>
                 <textarea name="tabs[${i}][links]" class="form-control-styled" rows="8"
-                    placeholder="Honeymoon in Ladakh | /destinations/ladakh/honeymoon&#10;Trekking in Ladakh | /destinations/ladakh/trekking">${escapeHtml(links)}</textarea>
+                    placeholder="Honeymoon in Ladakh | /destination/ladakh/honeymoon&#10;Trekking in Ladakh | /destination/ladakh/trekking">${escapeHtml(links)}</textarea>
             </div>
             <button type="button" class="btn-secondary-dash remove-tab"><i class="fa fa-trash"></i> Remove Tab</button>`;
         document.getElementById('tab-rows').appendChild(row);

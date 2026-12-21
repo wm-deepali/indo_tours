@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Mews\Purifier\Facades\Purifier;
 
 class PageController extends Controller
 {
@@ -16,7 +17,8 @@ class PageController extends Controller
     {
         $title = $v['title'];
         $site = config('app.name');
-        $body = trim(preg_replace('/\s+/', ' ', strip_tags($v['content'] ?? '')));
+        $raw = preg_replace('/<\/(p|h[2-4]|li|blockquote|td)>|<br\s*\/?>/i', '$0 ', $v['content'] ?? '');
+        $body = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
         $v['h1'] = ($v['h1'] ?? null) ?: $title;
         $v['meta_title'] = ($v['meta_title'] ?? null) ?: Str::limit($title . ($site ? ' | ' . $site : ''), 60, '');
@@ -44,6 +46,10 @@ class PageController extends Controller
     public function store(Request $request)
     {
         $validated = $this->validatePage($request);
+
+        if (!empty($validated['content'])) {
+            $validated['content'] = Purifier::clean($validated['content'], 'rich');
+        }
 
         $validated['slug'] = $request->filled('slug')
             ? Page::generateUniqueSlug($request->input('slug'))
@@ -76,6 +82,10 @@ class PageController extends Controller
     {
         $validated = $this->validatePage($request, $page->id);
 
+        if (!empty($validated['content'])) {
+            $validated['content'] = Purifier::clean($validated['content'], 'rich');
+        }
+
         if ($request->filled('slug') && $request->input('slug') !== $page->slug) {
             $validated['slug'] = Page::generateUniqueSlug($request->input('slug'), $page->id);
         } else {
@@ -83,7 +93,7 @@ class PageController extends Controller
         }
 
         $validated['is_active'] = $request->boolean('is_active');
-        $validated = $this->applySeoDefaults($validated, $validated['slug']);
+        $validated = $this->applySeoDefaults($validated, $validated['slug'] ?? $page->slug);
 
         if ($request->hasFile('og_image')) {
             if ($page->og_image) {

@@ -4,6 +4,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Mews\Purifier\Facades\Purifier;
 use App\Models\Activity;
 use App\Models\ActivityCategory;
 use App\Models\Attraction;
@@ -112,9 +113,9 @@ class ActivityController extends Controller
     {
         $name = $v['name'];
         $location = trim((string) ($v['location_label'] ?? ''));
-        $body = trim(preg_replace('/\s+/', ' ', strip_tags(
-            ($v['banner_description'] ?? null) ?: ($v['about_content'] ?? null) ?: ($v['more_about_content'] ?? '')
-        )));
+        $raw = ($v['banner_description'] ?? null) ?: ($v['about_content'] ?? null) ?: ($v['more_about_content'] ?? '');
+        $raw = preg_replace('/<\/(p|h[2-4]|li|blockquote|td)>|<br\s*\/?>/i', '$0 ', $raw);
+        $body = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 
         $v['h1'] = ($v['h1'] ?? null) ?: $name;
         $v['meta_title'] = ($v['meta_title'] ?? null)
@@ -241,9 +242,12 @@ class ActivityController extends Controller
     {
         $validated = $request->validate($this->rules(), [], $this->attributes());
 
+        if (!empty($validated['more_about_content'])) {
+            $validated['more_about_content'] = Purifier::clean($validated['more_about_content'], 'rich');
+        }
+
         return Arr::except($validated, self::CHILD_KEYS);
     }
-
     /**
      * Fields derived from the request (lists, duration text, flags).
      * Runs after validation, inside the transaction.
@@ -269,7 +273,7 @@ class ActivityController extends Controller
         );
         $validated['free_cancellation_text'] = !empty($validated['free_cancellation_hours']) ? 'Free Cancellation' : null;
         $validated = $this->applySeoDefaults($validated, $validated['slug'] ?? $activity?->slug);
-        
+
         return $validated;
     }
 
@@ -302,7 +306,7 @@ class ActivityController extends Controller
     /** Packages repeater — full replace strategy. */
     private function syncPackages(Request $request, Activity $activity): void
     {
-        if (!$request->has('package_titles')) {
+        foreach ($request->input('package_titles', []) as $index => $title) {
             return; // no package fields submitted — leave existing data untouched
         }
 
@@ -334,7 +338,7 @@ class ActivityController extends Controller
     /** Policies repeater — full replace; block = title + points. */
     private function syncPolicies(Request $request, Activity $activity): void
     {
-        if (!$request->has('policy_titles')) {
+        foreach ($request->input('policy_titles', []) as $index => $title) {
             return;
         }
 
@@ -398,7 +402,7 @@ class ActivityController extends Controller
     /** Linked Attractions via pivot; row order = sort_order. */
     private function syncAttractions(Request $request, Activity $activity): void
     {
-        if (!$request->has('attraction_ids')) {
+        foreach ($request->input('attraction_ids', []) as $attractionId) {
             return;
         }
 

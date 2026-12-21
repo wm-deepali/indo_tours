@@ -1,20 +1,30 @@
 @extends('layouts.app')
 
+@php
+  $overviewHtml = preg_replace('/<\/(p|h[2-4]|li|blockquote)>|<br\s*\/?>/i', '$0 ', (string) $tourPackage->overview_content);
+  $overviewText = Str::limit(trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($overviewHtml), ENT_QUOTES | ENT_HTML5, 'UTF-8'))), 160);
+@endphp
+
 @section('title', $tourPackage->meta_title ?? $tourPackage->name . ' | Indo Tours & Adventures')
-@section('meta_description', $tourPackage->meta_description ?? Str::limit(strip_tags($tourPackage->overview_content), 160))
+@section('meta_description', $tourPackage->meta_description ?? $overviewText)
 @section('canonical', $tourPackage->canonical_url ?: url()->current())
 @section('robots', $tourPackage->robots ?: 'index, follow')
 
 @section('og_title', $tourPackage->og_title ?? $tourPackage->meta_title ?? $tourPackage->name)
-@section('og_description', $tourPackage->og_description ?? $tourPackage->meta_description ?? Str::limit(strip_tags($tourPackage->overview_content), 160))
+@section('og_description', $tourPackage->og_description ?? $tourPackage->meta_description ?? $overviewText)
 @section('og_image', asset('storage/' . ($tourPackage->og_image ?: $tourPackage->main_image)))
 
 @section('twitter_title', $tourPackage->og_title ?? $tourPackage->meta_title ?? $tourPackage->name)
-@section('twitter_description', $tourPackage->og_description ?? $tourPackage->meta_description ?? Str::limit(strip_tags($tourPackage->overview_content), 160))
+@section('twitter_description', $tourPackage->og_description ?? $tourPackage->meta_description ?? $overviewText)
 @section('twitter_image', asset('storage/' . ($tourPackage->twitter_card_image ?: $tourPackage->main_image)))
 
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/sass/listing-detail/detail.css') }}" />
+  <style>
+  .overview-content ul { list-style: disc; padding-left: 20px; }
+  .overview-content ol { list-style: decimal; padding-left: 20px; }
+  .overview-content p, .overview-content ul, .overview-content ol { margin-bottom: 12px; }
+</style>
 @endpush
 
 @section('content')
@@ -43,10 +53,10 @@
     });
 
     $subCategories = $tourPackage->subCategories->isNotEmpty()
-    ? $tourPackage->subCategories
-    : collect([$tourPackage->subCategory])->filter();
-$primarySub = $currentSub ?? $subCategories->first();
-$pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
+      ? $tourPackage->subCategories
+      : collect([$tourPackage->subCategory])->filter();
+    $primarySub = $currentSub ?? $subCategories->first();
+    $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
 
   @endphp
 
@@ -62,9 +72,9 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
             <li><a href="/">Home</a></li>
             <li><span class="breadcrumb-separator">/</span></li>
             @if($primarySub)
-  <li><a href="{{ route('subcategory.show', $primarySub->slug) }}">{{ $primarySub->name }}</a></li>
-  <li><span class="breadcrumb-separator">/</span></li>
-@endif
+              <li><a href="{{ route('subcategory.show', $primarySub->slug) }}">{{ $primarySub->name }}</a></li>
+              <li><span class="breadcrumb-separator">/</span></li>
+            @endif
             <li>
               <a href="{{ route('tourpackage.show', $tourPackage->slug) }}" class="active">
                 {{ $tourPackage->name }}
@@ -271,18 +281,18 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
               @endif
 
               @php $amenities = $tourPackage->amenities->where('is_active', true); @endphp
-@if($amenities->isNotEmpty())
-  <div class="feature-row">
-    @foreach($amenities as $amenity)
-      <div class="feature-pill">
-        @if($amenity->icon)
-          <img loading="lazy" src="{{ $amenity->icon_url }}" alt="" width="20" height="20" />
-        @endif
-        {{ $amenity->name }}
-      </div>
-    @endforeach
-  </div>
-@endif
+              @if($amenities->isNotEmpty())
+                <div class="feature-row">
+                  @foreach($amenities as $amenity)
+                    <div class="feature-pill">
+                      @if($amenity->icon)
+                        <img loading="lazy" src="{{ $amenity->icon_url }}" alt="" width="20" height="20" />
+                      @endif
+                      {{ $amenity->name }}
+                    </div>
+                  @endforeach
+                </div>
+              @endif
 
               <div class="section-divider"></div>
 
@@ -348,7 +358,14 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
                   <h6>{{ $tourPackage->overview_title }}</h6>
                 @endif
                 @if($tourPackage->overview_content)
-                  <p>{{ $tourPackage->overview_content }}</p>
+                  <div class="overview-content">
+                    @if($tourPackage->overview_content === strip_tags($tourPackage->overview_content))
+                      {{-- old plain-text records --}}
+                      <p>{!! nl2br(e($tourPackage->overview_content)) !!}</p>
+                    @else
+                      {!! $tourPackage->overview_content !!}
+                    @endif
+                  </div>
                 @endif
               </div>
 
@@ -443,11 +460,12 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
                           </div>
 
                           <div class="hw-hotel-name">
-  @if($stay->hotel && $stay->hotel->status === 'published')
-    <a href="{{ route('hotel.show', $stay->hotel->slug) }}" target="_blank" rel="noopener">{{ $stay->hotel->name }}</a>
-  @else
-    {{ $stay->hotel->name ?? '' }}
-  @endif
+                            @if($stay->hotel && $stay->hotel->status === 'published')
+                              <a href="{{ route('hotel.show', $stay->hotel->slug) }}" target="_blank"
+                                rel="noopener">{{ $stay->hotel->name }}</a>
+                            @else
+                              {{ $stay->hotel->name ?? '' }}
+                            @endif
 
                             @if($stay->hotel && $stay->hotel->rating)
                               <span class="hw-stars">
@@ -477,8 +495,7 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
                             <div class="hw-gallery">
                               <a href="{{ asset($mainImage->image) }}" data-fancybox="hotel-{{ $stay->id }}"
                                 class="hw-gallery-main">
-                                <img loading="lazy" src="{{ asset($mainImage->image) }}"
-                                  alt="{{ $stay->hotel->name ?? '' }}" />
+                                <img loading="lazy" src="{{ asset($mainImage->image) }}" alt="{{ $stay->hotel->name ?? '' }}" />
                                 @if($stay->hotel && $stay->hotel->rating)
                                   <span class="hw-rating-badge">
                                     <svg viewBox="0 0 24 24" fill="currentColor">
@@ -538,11 +555,11 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
                             </div>
 
                             @if($stay->hotel && $stay->hotel->status === 'published')
-  <a href="{{ route('hotel.show', $stay->hotel->slug) }}" target="_blank" rel="noopener"
-    class="btn btn-outline-primary" style="margin-top:14px;">
-    View Hotel Details & Rooms
-  </a>
-@endif
+                              <a href="{{ route('hotel.show', $stay->hotel->slug) }}" target="_blank" rel="noopener"
+                                class="btn btn-outline-primary" style="margin-top:14px;">
+                                View Hotel Details & Rooms
+                              </a>
+                            @endif
                           </div>
                         </div>
                       </div>
@@ -761,9 +778,9 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
               @endif
 
               <div class="group-offer-banner__actions">
-               @if($tourPackage->group_offer_button1_text && ($tourPackage->group_offer_button1_url || $primarySub))
-  <a href="{{ $tourPackage->group_offer_button1_url ?: route('subcategory.show', $primarySub->slug) }}"
-  class="btn btn-white">
+                @if($tourPackage->group_offer_button1_text && ($tourPackage->group_offer_button1_url || $primarySub))
+                  <a href="{{ $tourPackage->group_offer_button1_url ?: route('subcategory.show', $primarySub->slug) }}"
+                    class="btn btn-white">
                     {{ $tourPackage->group_offer_button1_text }}
                   </a>
                 @endif
@@ -1028,11 +1045,11 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
               </button>
             </div>
           </div>
-@if($primarySub)
-  <div class="center-btn">
-    <a href="{{ route('subcategory.show', $primarySub->slug) }}" class="btn btn-outline-primary">View All</a>
-  </div>
-@endif
+          @if($primarySub)
+            <div class="center-btn">
+              <a href="{{ route('subcategory.show', $primarySub->slug) }}" class="btn btn-outline-primary">View All</a>
+            </div>
+          @endif
         </div>
       </section>
     @endif
@@ -1050,19 +1067,19 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
 
           <div class="seo-links-wrapper">
             {{-- Category / Sub-Category --}}
-           @if($subCategories->isNotEmpty())
-  <div class="seo-link-block">
-    <h4>Browse By Category</h4>
-    <div class="seo-link-wrap">
-      @foreach($pkgCategories as $cat)
-        <a href="{{ route('category.show', $cat->slug) }}">{{ $cat->name }}</a>
-      @endforeach
-      @foreach($subCategories as $sc)
-        <a href="{{ route('subcategory.show', $sc->slug) }}">{{ $sc->name }}</a>
-      @endforeach
-    </div>
-  </div>
-@endif
+            @if($subCategories->isNotEmpty())
+              <div class="seo-link-block">
+                <h4>Browse By Category</h4>
+                <div class="seo-link-wrap">
+                  @foreach($pkgCategories as $cat)
+                    <a href="{{ route('category.show', $cat->slug) }}">{{ $cat->name }}</a>
+                  @endforeach
+                  @foreach($subCategories as $sc)
+                    <a href="{{ route('subcategory.show', $sc->slug) }}">{{ $sc->name }}</a>
+                  @endforeach
+                </div>
+              </div>
+            @endif
 
             {{-- Destinations --}}
             @if($tourPackage->destinations->isNotEmpty())
@@ -1189,8 +1206,8 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
       ['name' => 'Home', 'url' => url('/')],
     ];
     if ($primarySub) {
-  $breadcrumbItems[] = ['name' => $primarySub->name, 'url' => route('subcategory.show', $primarySub->slug)];
-}
+      $breadcrumbItems[] = ['name' => $primarySub->name, 'url' => route('subcategory.show', $primarySub->slug)];
+    }
     $breadcrumbItems[] = ['name' => $tourPackage->name, 'url' => url()->current()];
 
     $schema = [
@@ -1211,7 +1228,7 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
           '@type' => 'TouristTrip',
           '@id' => url()->current() . '#trip',
           'name' => $tourPackage->name,
-          'description' => $tourPackage->meta_description ?? Str::limit(strip_tags($tourPackage->overview_content), 160),
+          'description' => $tourPackage->meta_description ?? $overviewText,
           'url' => url()->current(),
           'image' => $tourPackage->main_image ? asset('storage/' . $tourPackage->main_image) : null,
           'touristType' => $locationParts->isNotEmpty() ? $locationParts->implode(', ') : null,
@@ -1265,8 +1282,8 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
   @endphp
 
   <script type="application/ld+json">
-    {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-  </script>
+      {!! json_encode($schema, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+    </script>
 
   <script>
     $(function () {

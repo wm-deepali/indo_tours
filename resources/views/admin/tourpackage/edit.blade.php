@@ -1694,6 +1694,7 @@ setupTextList({
 </script>
 
 @include('admin.tourpackage._seo-autofill', ['isEdit' => true])
+@include('admin.tourpackage._overview-editor')
 @include('admin.partials._ajax-form', ['formId' => 'tp-form', 'tabsId' => 'tp-tabs'])
 @include('admin.footer')
 

@@ -1050,7 +1050,7 @@
     </div>
 </div>
 
-<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+@include('admin.partials._rich-editor', ['ids' => ['about_content', 'about_more_content']])
 {{-- Existing itinerary data handed to JS for pre-population --}}
 <script id="existing-itineraries-data" type="application/json">
     {!! json_encode($itineraries->map(fn($i) => [
@@ -1103,10 +1103,6 @@
 </script>
 
 <script>
-    if (window.CKEDITOR) {
-        CKEDITOR.replace('about_content');
-        CKEDITOR.replace('about_more_content');
-    }
 
     // ---- SEO auto-fill (no button) — same block for create + edit ----
     const SEO_AUTO_FIELDS = ['h1', 'meta_title', 'meta_description', 'og_title', 'og_description', 'canonical_url'];
@@ -1130,7 +1126,6 @@
     }
 
     function seoFieldValue(id) {
-        if (window.CKEDITOR && CKEDITOR.instances[id]) return CKEDITOR.instances[id].getData();
         const el = document.getElementById(id);
         return el ? el.value : '';
     }
@@ -1172,7 +1167,7 @@
         seoSet('og_description', document.getElementById('meta_description').value.trim() || metaDesc);
         seoSet('canonical_url', '{{ url('/attractions') }}/' + slug);
     }
-    
+
     // A field is "auto" while empty. Once you type your own value it is left alone;
     // clearing it hands it back to auto-fill. Saved values on the edit page are kept.
     SEO_AUTO_FIELDS.forEach(function (id) {
@@ -1190,22 +1185,13 @@
         seoTimer = setTimeout(seoAutoFill, 300);
     }
 
-    ['name', 'short_description', 'description', 'meta_title', 'meta_description'].forEach(function (id) {
+    ['name', 'short_description', 'description', 'about_content', 'about_more_content', 'meta_title', 'meta_description'].forEach(function (id) {
         document.getElementById(id).addEventListener('input', seoAutoFillSoon);
-    });
-    ['about_content', 'about_more_content'].forEach(function (id) {
-        if (window.CKEDITOR && CKEDITOR.instances[id]) CKEDITOR.instances[id].on('change', seoAutoFillSoon);
     });
 
     seoAutoFill(); // once on load (fills any empty SEO fields on the edit page)
 
-    // Final sync before the AJAX form reads its values
-    document.getElementById('attraction-form').addEventListener('submit', function () {
-        if (window.CKEDITOR) {
-            Object.keys(CKEDITOR.instances).forEach(k => CKEDITOR.instances[k].updateElement());
-        }
-        seoAutoFill();
-    }, true);
+    document.getElementById('attraction-form').addEventListener('submit', seoAutoFill, true);
 
     function esc(v) {
         if (v === null || v === undefined) return '';
@@ -1227,10 +1213,6 @@
             document.querySelectorAll('.cat-tab-panel').forEach(p => p.classList.remove('active'));
             this.classList.add('active');
             document.querySelector('.cat-tab-panel[data-panel="' + this.dataset.tab + '"]').classList.add('active');
-
-            if (this.dataset.tab === 'general' && window.CKEDITOR && CKEDITOR.instances.about_content) {
-                CKEDITOR.instances.about_content.resize('100%', 300);
-            }
         });
     });
 
