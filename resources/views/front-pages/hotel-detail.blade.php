@@ -559,6 +559,8 @@
       </div>
     </section>
 
+    @include('front-pages.partials.seo-links', ['seoType' => 'hotel',      'seoId' => $hotel->id])
+
   </main>
 
 @endsection

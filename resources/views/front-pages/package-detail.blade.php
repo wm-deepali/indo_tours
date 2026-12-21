@@ -1104,6 +1104,8 @@ $pkgCategories = $subCategories->pluck('category')->filter()->unique('id');
       </section>
     @endif
 
+    @include('front-pages.partials.seo-links', ['seoType' => 'package', 'seoId' => $tourPackage->id])
+
   </main>
 
 

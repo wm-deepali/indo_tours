@@ -786,8 +786,8 @@
               <a href="{{ $attraction->promo_button_url ?? "" }}" class="sbmt btn btn-white">
                 {{ $attraction->promo_button_text ?: 'Plan My ' . $attraction->name . ' Trip' }}
               </a>
-              <button class="btn btn-outline-white" type="button" data-model=".enquire-pop"
-                data-enquiry-type="Attraction" data-enquiry-id="{{ $attraction->id }}"
+              <button class="btn btn-outline-white" type="button" data-model=".enquire-pop" data-enquiry-type="Attraction"
+                data-enquiry-id="{{ $attraction->id }}"
                 data-enquiry-for="{{ $attraction->name }} - {{ $experience->title }}"
                 data-enquiry-image="{{ $experience->image ? asset('storage/' . $experience->image) : '' }}">
                 Enquire Now
@@ -1015,6 +1015,8 @@
       </section>
     @endif
 
+    @include('front-pages.partials.seo-links', ['seoType' => 'attraction', 'seoId' => $attraction->id])
+
   </main>
 
 @endsection
@@ -1080,6 +1082,6 @@
   @endphp
 
   <script type="application/ld+json">
-                {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-            </script>
+                  {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+              </script>
 @endpush

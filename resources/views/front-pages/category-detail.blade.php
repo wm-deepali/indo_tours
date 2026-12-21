@@ -822,6 +822,8 @@
             </section>
         @endif
 
+        @include('front-pages.partials.seo-links', ['seoType' => 'category',    'seoId' => $category->id])
+
     </main>
 
 @endsection

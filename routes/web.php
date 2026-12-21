@@ -1,36 +1,37 @@
 <?php
 
 use App\Http\Controllers\Admin\{
-    DashboardController,
-    ProfileSettingController,
-    LogoutController,
-    DestinationController,
-    ActivityController,
-    AdminSettingController,
-    SeoSettingController,
-    AttractionCategoryController,
-    AttractionController,
-    LocationController,
-    HotelController,
-    CategoryController,
-    SubCategoryController,
-    TourPackageController,
-    ReviewController,
-    ActivityCategoryController,
-    TourPackageEnquiryController,
-    LandingPageActivityController,
-    LandingPageDestinationController,
-    LandingPageAttractionController,
-    BlogCategoryController,
     BlogController,
     PageController,
-    ContactPageController,
-    ContactSubmissionController,
+    HotelController,
+    ReviewController,
+    LogoutController,
     AmenityController,
+    CategoryController,
+    LocationController,
+    ActivityController,
+    DashboardController,
+    SeoSettingController,
+    AttractionController,
+    DestinationController,
+    TourPackageController,
+    SubCategoryController,
+    ContactPageController,
     TestimonialController,
-    SearchPageContentController,
+    BlogCategoryController,
+    AdminSettingController,
+    ProfileSettingController,
+    SeoLinkSectionController,
+    HomePageContentController,
+    ActivityCategoryController,
     AboutPageContentController,
-    HomePageContentController
+    SearchPageContentController,
+    ContactSubmissionController,
+    TourPackageEnquiryController,
+    AttractionCategoryController,
+    LandingPageActivityController,
+    LandingPageAttractionController,
+    LandingPageDestinationController,
 };
 
 use Illuminate\Support\Facades\Route;
@@ -89,6 +90,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('/profile-setting', ProfileSettingController::class);
         Route::post('/resetpassword', [ProfileSettingController::class, 'resetPassword'])->name('reset.password');
         Route::get('/logout', [LogoutController::class, 'logout']);
+
+        Route::resource('seo-links', SeoLinkSectionController::class)->except(['show']);
 
         Route::get('location/states/{country}', [LocationController::class, 'getStates'])->name('location.states');
         Route::get('location/cities/{state}', [LocationController::class, 'getCities'])->name('location.cities');

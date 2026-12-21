@@ -664,6 +664,8 @@
       </section>
     @endif
 
+    @include('front-pages.partials.seo-links', ['seoType' => 'blog', 'seoId' => $blog->id])
+
   </main>
 
 @endsection
@@ -708,6 +710,6 @@
   @endphp
 
   <script type="application/ld+json">
-              {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-          </script>
+                {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+            </script>
 @endpush

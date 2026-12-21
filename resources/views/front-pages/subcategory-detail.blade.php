@@ -158,7 +158,7 @@
 
         <!-- TOUR PACKAGES SECTION -->
         @include('front-pages.partials.package-slider', ['tourPackages' => $tourPackages, 'title' => $subCategory->name, 'ref' => ['sub' => $subCategory->slug]])
-        
+
         <!-- OFFER BANNER SECTION -->
         <section class="group-offer-banner">
             <div class="container">
@@ -766,6 +766,8 @@
             </section>
         @endif
 
+        @include('front-pages.partials.seo-links', ['seoType' => 'subcategory', 'seoId' => $subCategory->id])
+
     </main>
 
 @endsection
@@ -832,8 +834,8 @@
     @endphp
 
     <script type="application/ld+json">
-                {!! json_encode($subCategorySchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-            </script>
+                    {!! json_encode($subCategorySchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+                </script>
 
     <script>
         const readMoreBtn = document.getElementById("readMoreBtn");

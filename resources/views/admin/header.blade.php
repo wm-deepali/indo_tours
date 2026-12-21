@@ -180,6 +180,7 @@
     'admin.contact-page.*',
     'admin.search-page-content.*',
     'admin.landing-pages.about.*',
+    'admin.seo-links.*',
 ]) ? 'active' : '' }}">
             <a href="#"><i class="fa-solid fa-file-lines"></i> Content Management</a>
             <ul>
@@ -206,6 +207,11 @@
                 <li class="{{ request()->routeIs('admin.pages.*') ? 'active' : '' }}">
                     <a href="{{ route('admin.pages.index') }}">
                         <i class="fa-solid fa-file-circle-plus"></i> Pages
+                    </a>
+                </li>
+                <li class="{{ request()->routeIs('admin.seo-links.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.seo-links.index') }}">
+                        <i class="fa-solid fa-link"></i> SEO Link Sections
                     </a>
                 </li>
             </ul>

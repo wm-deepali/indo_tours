@@ -858,6 +858,8 @@
             </section>
         @endif
 
+        @include('front-pages.partials.seo-links', ['seoType' => 'destination', 'seoId' => $destination->id])
+
     </main>
 @endsection
 
